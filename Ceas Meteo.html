@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1650c9">
+<title>Ceas meteo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#1650c9;--b:#4f9cf5;--ink:#fff;--soft:rgba(255,255,255,.8);--card:rgba(255,255,255,.15);--card2:rgba(255,255,255,.26)}
+body.night{--a:#071533;--b:#1b3b75}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{font-family:'Red Hat Display',system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,var(--a),var(--b));overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background 3s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:1.8vh;padding:2.4vh 3vw 0}
+header{display:flex;align-items:center;gap:.6vw}
+#city{font-size:clamp(30px,6vh,68px);font-weight:500;line-height:1.1;flex:1;text-align:left;padding:6px 0}
+.ib{width:48px;height:48px;border-radius:12px;display:grid;place-items:center}
+.ib:active,.ib.on{background:var(--card)}
+.ib svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{--k:1;display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:3vw;overflow:hidden}
+#time{font-weight:300;font-size:calc(min(23vh,14vw)*var(--k));line-height:.95;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#time small{font-size:.27em;margin-left:.12em;opacity:.85}
+#date{font-size:calc(clamp(16px,3.8vh,40px)*var(--k));font-weight:500;margin-top:calc(2vh*var(--k))}
+.now{text-align:center}
+.nowtop{display:flex;align-items:center;justify-content:center;gap:1.5vw}
+#ico{font-size:calc(min(13vh,9vw)*var(--k));line-height:1}
+#temp{font-size:calc(min(16vh,11vw)*var(--k));font-weight:300;line-height:1}
+#desc{font-size:calc(clamp(18px,4.2vh,42px)*var(--k));font-weight:700;margin:calc(1.2vh*var(--k)) 0 calc(.8vh*var(--k))}
+.det{font-size:calc(clamp(13px,2.6vh,27px)*var(--k));line-height:1.45;color:var(--soft);display:grid;grid-template-columns:auto auto;gap:0 1.8vw;justify-content:center}
+#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.8vw}
+#aq{display:inline-flex;align-items:center;gap:.6em;margin-top:calc(1vh*var(--k));padding:.25em .9em;border-radius:999px;background:var(--card);font-size:calc(clamp(13px,2.4vh,25px)*var(--k))}#aq:empty{display:none}#aq i{width:.8em;height:.8em;border-radius:50%;display:inline-block}
+.day{background:var(--card);border-radius:14px;padding:1.2vh .3vw;text-align:center;font-size:clamp(13px,2.5vh,25px);line-height:1.35}
+.day b{font-weight:500;display:block}
+.day .e{display:block;margin:.3vh 0}.day .e svg{width:2.8em;height:2.8em;display:block;margin:0 auto}#ico svg{width:1.25em;height:1.25em;display:block}
+.day .p{font-size:.78em;color:var(--soft);display:block}
+footer{display:flex;align-items:center;gap:.8vw;flex-wrap:wrap}
+.pill{display:flex;align-items:center;background:var(--card);border-radius:999px;font-size:clamp(14px,2.3vh,22px);overflow:hidden}
+.pill button{min-height:48px;padding:0 1.1vw}
+.pill button:first-child{padding-left:1.3vw}
+.pill button.go{background:var(--card2);min-width:56px;font-weight:700}
+.pill button.go.on{background:#fff;color:#1650c9}
+.src{margin-left:auto;font-size:clamp(12px,1.9vh,18px);color:var(--soft)}
+.ticker{display:flex;align-items:center;height:max(48px,6vh);margin:0 -3vw;background:rgba(0,0,0,.22);cursor:pointer}
+.tag{flex:none;height:100%;display:grid;place-items:center;padding:0 2vw;background:rgba(0,0,0,.25);font-weight:700;font-size:clamp(13px,2.2vh,20px)}
+.tw{flex:1;overflow:hidden;white-space:nowrap;font-size:clamp(14px,2.5vh,24px)}
+.track{display:inline-block;will-change:transform}
+.track span{padding-right:4vw}
+.track span::before{content:"•";padding-right:1.2vw;opacity:.6}
+#dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2s}
+#sheet{position:fixed;inset:0;background:rgba(0,10,30,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
+#sheet.open{display:flex}
+.box{background:#fff;color:#0d1b3a;width:min(720px,100%);max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:22px 24px 28px}
+.box h2{font-size:24px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.box h2 button{font-size:16px;color:#1650c9;font-weight:700;min-height:44px;padding:0 8px}
+.opt{display:flex;width:100%;text-align:left;align-items:center;gap:12px;padding:12px 14px;min-height:52px;border-radius:12px;font-size:18px}
+.opt:hover{background:#eef3fc}.opt.sel{background:#dfe9fb;font-weight:700}
+.opt small{color:#5a6785;font-weight:400;margin-left:auto;font-size:14px}
+.row{display:flex;gap:10px;margin:8px 0 16px;flex-wrap:wrap}
+.row input,.row select{flex:1 1 180px;font:inherit;font-size:16px;padding:12px;border:1px solid #c5cfe3;border-radius:10px}
+.btn{background:#1650c9;color:#fff;border-radius:10px;padding:0 18px;min-height:48px;font-weight:700}
+.lbl{font-size:14px;color:#5a6785;margin-top:12px}
+input[type=range]{width:100%;height:44px;accent-color:#1650c9}
+.news a{display:block;padding:12px 4px;border-bottom:1px solid #e3e8f2;color:#0d1b3a;text-decoration:none;font-size:18px;line-height:1.35}
+#toast{position:fixed;left:50%;top:3vh;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:12px 20px;border-radius:12px;font-size:17px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:9}
+@media (max-aspect-ratio:1/1){main{grid-template-columns:1fr;text-align:center}#time{font-size:min(16vh,22vw)}#days{gap:1vw}.day{font-size:clamp(12px,2.6vw,20px)}.app{overflow:auto}body{overflow:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <button id="city" title="Schimbă orașul">București</button>
+  <button class="ib" id="bFull" title="Ecran complet"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="ib" id="bMoon" title="Estompare noaptea"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+  <button class="ib" id="bSet" title="Setări"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+ </header>
+ <main>
+  <div>
+   <div id="time">--:--<small>:--</small></div>
+   <div id="date"></div>
+  </div>
+  <div class="now">
+   <div class="nowtop"><span id="ico"></span><span id="temp">--°</span></div>
+   <div id="desc">Se încarcă vremea…</div>
+   <div class="det" id="det"></div>
+   <div id="aq"></div>
+  </div>
+ </main>
+ <div id="days"></div>
+ <footer>
+  <div class="pill"><button class="go" id="rGo" title="Pornește radioul">▶</button><button id="rPick">📻 <span id="rName"></span> ▾</button></div>
+  <div class="pill"><button class="go" id="nGo" title="Pornește zgomotul">▶</button><button id="nPick">🌊 <span id="nName"></span> ▾</button></div>
+  <div class="pill"><button id="tGo">⏱ <span id="tName">Fără oprire</span></button></div>
+  <span class="src" id="src"></span>
+ </footer>
+ <div class="ticker" id="ticker" title="Toate știrile"><span class="tag" id="nsrc">Știri</span><div class="tw" id="tw"><div class="track" id="track"><span>Se încarcă știrile…</span></div></div></div>
+</div>
+<div id="dim"></div>
+<div id="sheet"><div class="box" id="box"></div></div>
+<div id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- Liste ușor de modificat ----
+const RADIO=[
+ ['DIGI FM','https://edge76.rcs-rds.ro/digifm/digifm.mp3'],
+ ['Pro FM','https://edge126.rcs-rds.ro/profm/profm.mp3'],
+ ['Europa FM','https://astreaming.edi.ro:8443/EuropaFM_aac'],
+ ['Kiss FM','https://live.kissfm.ro/kissfm.aacp'],
+ ['Magic FM','https://live.magicfm.ro/magicfm.aacp'],
+ ['Rock FM','https://live.rockfm.ro/rockfm.aacp'],
+ ['Radio România Actualități','https://stream2.srr.ro:8443/romania-actualitati','Romania Actualitati'],
+ ['Radio România Cultural','https://stream2.srr.ro:8443/romania-cultural','Romania Cultural']
+];
+const NEWS=[
+ ['Digi24','https://www.digi24.ro/rss'],
+ ['HotNews','https://hotnews.ro/feed'],
+ ['G4Media','https://www.g4media.ro/feed'],
+ ['Libertatea','https://www.libertatea.ro/feed'],
+ ['Mediafax','https://www.mediafax.ro/rss']
+];
+const NOISE=[
+ ['roz','Zgomot roz','blând, echilibrat'],
+ ['alb','Zgomot alb','clasic, ascuțit'],
+ ['maro','Zgomot maro','grav, profund'],
+ ['ploaie','Ploaie','ploaie constantă'],
+ ['valuri','Valuri','mare, val după val'],
+ ['ventilator','Ventilator','huruit lin'],
+ ['greieri','Greieri','noapte de vară'],
+ ['tunete','Tunete','tunete în depărtare și ploaie ușoară'],
+ ['furtuna','Furtună','ploaie torențială, vânt și tunete']
+];
+const PROXY=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
+
+const S=Object.assign({city:'București',lat:44.4268,lon:26.1025,news:0,station:0,noise:'roz',vol:.8,nvol:.5,dim:false,secs:true,custom:[]},load());
+function load(){try{return JSON.parse(localStorage.getItem('ceasMeteo')||'{}')}catch(e){return{}}}
+function save(){try{localStorage.setItem('ceasMeteo',JSON.stringify(S))}catch(e){}}
+const stations=()=>RADIO.concat(S.custom||[]);
+if(S.station>=stations().length)S.station=0;
+if(!NOISE.some(n=>n[0]===S.noise))S.noise='roz';
+
+const ZILE=['Duminică','Luni','Marți','Miercuri','Joi','Vineri','Sâmbătă'],Z3=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'];
+const LUNI=['ianuarie','februarie','martie','aprilie','mai','iunie','iulie','august','septembrie','octombrie','noiembrie','decembrie'];
+const p2=n=>String(n).padStart(2,'0');
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,3500)}
+
+// ---- Ceas ----
+function tick(){const d=new Date();$('time').innerHTML=p2(d.getHours())+':'+p2(d.getMinutes())+(S.secs!==false?'<small>:'+p2(d.getSeconds())+'</small>':'');
+ $('date').textContent=ZILE[d.getDay()]+', '+d.getDate()+' '+LUNI[d.getMonth()]+' '+d.getFullYear();
+ const h=d.getHours();$('dim').style.opacity=S.dim&&(h>=22||h<7)?.6:0;$('bMoon').classList.toggle('on',S.dim)}
+setInterval(tick,1000);tick();
+// Micșorează ceasul și vremea până încap în spațiul disponibil, pe orice ecran
+function fit(){const m=document.querySelector('main');if(!m)return;let k=1;m.style.setProperty('--k',k);
+ const tall=()=>{const r=[...m.children].map(c=>c.getBoundingClientRect());return Math.max(...r.map(x=>x.bottom))-Math.min(...r.map(x=>x.top))};
+ for(let i=0;i<14&&tall()>m.clientHeight&&k>.4;i++){k-=.05;m.style.setProperty('--k',k)}}
+addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,150)});
+document.fonts&&document.fonts.ready.then(fit);setTimeout(fit,300);
+
+// ---- Vreme (Open-Meteo, fără cheie) ----
+const WMO={0:['Cer senin','sun'],1:['Predominant senin','part'],2:['Cer parțial noros','part'],3:['Cer înnorat','cloud'],45:['Ceață','fog'],48:['Ceață cu chiciură','fog'],51:['Burniță slabă','drz'],53:['Burniță','drz'],55:['Burniță densă','drz'],56:['Burniță înghețată','drz'],57:['Burniță înghețată','drz'],61:['Ploaie slabă','rain'],63:['Ploaie','rain'],65:['Ploaie puternică','rain'],66:['Ploaie înghețată','rain'],67:['Ploaie înghețată','rain'],71:['Ninsoare slabă','snow'],73:['Ninsoare','snow'],75:['Ninsoare abundentă','snow'],77:['Grăunțe de zăpadă','snow'],80:['Averse slabe','rain'],81:['Averse de ploaie','rain'],82:['Averse puternice','rain'],85:['Averse de ninsoare','snow'],86:['Averse de ninsoare','snow'],95:['Furtună','storm'],96:['Furtună cu grindină','storm'],99:['Furtună cu grindină','storm']};
+// Iconițe desenate în pagină, ca să arate la fel pe telefon, tabletă și laptop
+const SUNG='<circle cx="22" cy="22" r="10" fill="#FFC83D"/><path d="M22 4v4M22 36v4M4 22h4M36 22h4M9.3 9.3l2.8 2.8M31.9 31.9l2.8 2.8M9.3 34.7l2.8-2.8M31.9 12.1l2.8-2.8" stroke="#FFC83D" stroke-width="3.5" stroke-linecap="round"/>';
+const MOONG='<path d="M26 6a17 17 0 1 0 20 24A14 14 0 0 1 26 6z" fill="#F6E7A6"/>';
+const CL=(y=0,f='#F2F6FC')=>'<path transform="translate(0 '+y+')" d="M18 52h30a11 11 0 0 0 1-22 15 15 0 0 0-29-2 12 12 0 0 0-2 24z" fill="'+f+'"/>';
+const ICONS={
+ sun:d=>d?'<g transform="translate(10 10)">'+SUNG+'</g>':'<g transform="translate(6 6)">'+MOONG+'</g>',
+ part:d=>(d?'<g transform="translate(4 2)">'+SUNG+'</g>':'<g transform="translate(8 0) scale(.8)">'+MOONG+'</g>')+CL(4),
+ cloud:()=>'<path transform="translate(-8 -8) scale(.7)" d="M18 52h30a11 11 0 0 0 1-22 15 15 0 0 0-29-2 12 12 0 0 0-2 24z" fill="#C9D6EA"/>'+CL(2),
+ fog:()=>CL(-8)+'<path d="M12 52h40M18 60h28" stroke="#DDE6F2" stroke-width="3.5" stroke-linecap="round"/>',
+ drz:()=>CL(-8)+'<g fill="#62B9FF"><circle cx="22" cy="54" r="2.6"/><circle cx="32" cy="59" r="2.6"/><circle cx="42" cy="54" r="2.6"/></g>',
+ rain:()=>CL(-8)+'<path d="M24 50l-3 9M34 50l-3 9M44 50l-3 9" stroke="#62B9FF" stroke-width="3.5" stroke-linecap="round"/>',
+ snow:()=>CL(-8)+'<g fill="#fff"><circle cx="22" cy="53" r="3"/><circle cx="32" cy="59" r="3"/><circle cx="42" cy="53" r="3"/></g>',
+ storm:()=>CL(-8,'#D5DEEA')+'<path d="M35 42l-9 11h7l-4 10 12-14h-7l4-7z" fill="#FFD23F"/>'
+};
+const svg=(k,d)=>'<svg viewBox="0 0 64 64" aria-hidden="true">'+(ICONS[k]||ICONS.cloud)(d)+'</svg>';
+const DIR=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSV','SV','VSV','V','VNV','NV','NNV'];
+const w=(c,day=1)=>{const x=WMO[c]||['—','cloud'];return[x[0],svg(x[1],day)]};
+async function weather(){
+ const u='https://api.open-meteo.com/v1/forecast?latitude='+S.lat+'&longitude='+S.lon+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&wind_speed_unit=ms&timezone=auto&forecast_days=7';
+ try{const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json(),c=j.current,d=j.daily;
+  const [ds,ic]=w(c.weather_code,c.is_day);
+  $('ico').innerHTML=ic;$('temp').textContent=Math.round(c.temperature_2m)+'°';$('desc').textContent=ds;
+  $('det').innerHTML=['Se resimte ca '+Math.round(c.apparent_temperature)+'°','Umiditate '+c.relative_humidity_2m+'%','Vânt '+c.wind_speed_10m.toFixed(1)+' m/s '+DIR[Math.round(c.wind_direction_10m/22.5)%16],'Presiune '+Math.round(c.pressure_msl)+' mb','Răsărit '+d.sunrise[0].slice(11,16),'Apus '+d.sunset[0].slice(11,16)].map(x=>'<span>'+x+'</span>').join('');
+  document.body.classList.toggle('night',!c.is_day);
+  $('days').innerHTML=d.time.map((t,i)=>{const dt=new Date(t+'T12:00'),pp=d.precipitation_probability_max[i];
+   return '<div class="day"><b>'+(i?Z3[dt.getDay()]:'Azi')+'</b><span class="e">'+w(d.weather_code[i])[1]+'</span>'+Math.round(d.temperature_2m_max[i])+'° / '+Math.round(d.temperature_2m_min[i])+'°'+(pp>=5?'<span class="p">💧 '+pp+'%</span>':'<span class="p">&nbsp;</span>')+'</div>'}).join('');
+  fit();const n=new Date();$('src').textContent='Open-Meteo · actualizat '+p2(n.getHours())+':'+p2(n.getMinutes());
+ }catch(e){$('src').textContent='Vremea nu s-a putut actualiza · reîncerc';setTimeout(weather,60000)}}
+weather();setInterval(weather,15*60000);
+// ---- Calitatea aerului (indicele european, Open-Meteo) ----
+const AQ=[[20,'Bun','#50f0e6'],[40,'Acceptabil','#50ccaa'],[60,'Moderat','#f0e641'],[80,'Slab','#ff5050'],[100,'Foarte slab','#d0304a'],[1e9,'Extrem de slab','#a040c0']];
+async function air(){try{const r=await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+S.lat+'&longitude='+S.lon+'&current=european_aqi,pm2_5,pm10&timezone=auto');if(!r.ok)throw 0;
+ const c=(await r.json()).current,v=Math.round(c.european_aqi),q=AQ.find(a=>v<=a[0]);
+ $('aq').innerHTML='<i style="background:'+q[2]+'"></i>Aer '+q[1].toLowerCase()+' · indice '+v+' · PM2.5 '+Math.round(c.pm2_5);fit()}catch(e){}}
+air();setInterval(air,30*60000);
+
+// ---- Radio ----
+const audio=new Audio();audio.preload='none';
+function rUI(){$('rName').textContent=stations()[S.station][0];const on=!audio.paused;$('rGo').textContent=on?'■':'▶';$('rGo').classList.toggle('on',on)}
+// Încearcă o adresă; reușește când pornește sunetul
+function tryUrl(u){return new Promise((ok,no)=>{let done=false;const end=f=>{if(done)return;done=true;clearTimeout(t);audio.removeEventListener('playing',p);audio.removeEventListener('error',e);f()};
+ const p=()=>end(ok),e=()=>end(no),t=setTimeout(()=>end(no),10000);
+ audio.addEventListener('playing',p);audio.addEventListener('error',e);audio.src=u;audio.volume=S.vol;audio.play().catch(()=>end(no))})}
+// Caută adresa actuală a postului în catalogul public Radio Browser
+async function lookup(name){for(const h of['de2','fi1','de1','nl1']){try{
+  const r=await fetch('https://'+h+'.api.radio-browser.info/json/stations/search?countrycode=RO&hidebroken=true&order=clickcount&reverse=true&limit=6&name='+encodeURIComponent(name));
+  if(!r.ok)continue;const j=await r.json();return j.map(s=>s.url_resolved||s.url).filter(u=>/^https?:/.test(u))}catch(e){}}return[]}
+let rTok=0;
+async function rPlay(){const tok=++rTok,s=stations()[S.station];S.found=S.found||{};
+ $('rGo').textContent='…';
+ const tried=new Set();const run=async list=>{for(const u of list){if(tok!==rTok||!u||tried.has(u))continue;tried.add(u);try{await tryUrl(u);return u}catch(e){}}return null};
+ let u=await run([S.found[s[0]],s[1]]);
+ if(!u&&tok===rTok){u=await run(await lookup(s[2]||s[0]))}
+ if(tok!==rTok)return;
+ if(u){if(u!==s[1]){S.found[s[0]]=u;save()}}else{audio.pause();audio.removeAttribute('src');toast('Nu pornește '+s[0]+'. Încearcă alt post.')}
+ rUI()}
+function rStop(){rTok++;audio.pause();audio.removeAttribute('src');audio.load();rUI()}
+$('rGo').onclick=()=>audio.paused?rPlay():rStop();
+$('rPick').onclick=()=>sheet('radio');
+rUI();
+
+// ---- Zgomot (generat pe loc, fără internet) ----
+let ctx,master,nodes=[],timers=[],nOn=false;
+function buffer(type){const sr=ctx.sampleRate;
+ if(type==='greieri'){const n=sr*12,b=ctx.createBuffer(2,n,sr),L=b.getChannelData(0),R=b.getChannelData(1);
+  [[4300,.2,.72,.12],[4650,.8,.95,.12],[4050,.5,1.3,.06],[4900,.35,.55,.05]].forEach(([f,pan,per,amp])=>{
+   for(let t0=Math.random()*per;t0<11.8;t0+=per*(.9+Math.random()*.2))for(let p=0;p<3;p++){const s0=Math.floor((t0+p*.045)*sr),len=Math.floor(.022*sr);
+    for(let i=0;i<len&&s0+i<n;i++){const e=Math.sin(Math.PI*i/len),v=Math.sin(2*Math.PI*f*(s0+i)/sr)*e*e*amp;L[s0+i]+=v*(1-pan);R[s0+i]+=v*pan}}});
+  return b}
+ const n=sr*10,b=ctx.createBuffer(2,n,sr);
+ for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
+  for(let i=0;i<n;i++){const x=Math.random()*2-1;
+   if(type==='alb')d[i]=x*.35;
+   else if(type==='maro'){last=(last+.02*x)/1.02;d[i]=last*3.2}
+   else{b0=.99886*b0+x*.0555179;b1=.99332*b1+x*.0750759;b2=.969*b2+x*.153852;b3=.8665*b3+x*.3104856;b4=.55*b4+x*.5329522;b5=-.7616*b5-x*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+x*.5362)*.1;b6=x*.115926}}
+  const f=Math.floor(sr*.3);for(let i=0;i<f;i++){const k=i/f;d[i]=d[i]*k+d[n-f+i]*(1-k)}}
+ return b}
+const bufs={},get=b=>bufs[b]=bufs[b]||buffer(b);
+function lfoTo(param,f,depth){const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=f;lg.gain.value=depth;l.connect(lg);lg.connect(param);l.start();nodes.push(l,lg)}
+// Un tunet: bubuit care se rostogolește și se stinge; aproape = cu pocnet
+function boom(bus,close){const now=ctx.currentTime,dur=4+Math.random()*4;
+ const src=ctx.createBufferSource();src.buffer=get('maro');src.playbackRate.value=.6+Math.random()*.3;
+ const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(close?900:380,now);lp.frequency.exponentialRampToValueAtTime(110,now+dur);
+ const g=ctx.createGain(),peak=(close?3:1.7)*(.6+Math.random()*.4);
+ g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(peak,now+(close?.05:.5));
+ for(let t=now+.6;t<now+dur-1;t+=.3+Math.random()*.6)g.gain.exponentialRampToValueAtTime(peak*(.3+Math.random()*.6),t);
+ g.gain.exponentialRampToValueAtTime(.0001,now+dur);
+ src.connect(lp);lp.connect(g);g.connect(bus);src.start(now,Math.random()*5);src.stop(now+dur+.1);
+ if(close){const c=ctx.createBufferSource();c.buffer=get('alb');const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=1200;
+  const cg=ctx.createGain();cg.gain.setValueAtTime(1.1,now);cg.gain.exponentialRampToValueAtTime(.001,now+.45);c.connect(hp);hp.connect(cg);cg.connect(bus);c.start(now,Math.random()*5);c.stop(now+.5)}}
+function storm(bus,close){const next=d=>timers.push(setTimeout(()=>{boom(bus,close);next((close?6:12)+Math.random()*(close?12:20))},d*1000));next(3)}
+function nStart(){
+ if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination)}
+ ctx.resume();nStopNodes();const t=S.noise;
+ const bus=ctx.createGain();bus.connect(master);nodes.push(bus);
+ const layer=(b,fl,gain)=>{const src=ctx.createBufferSource();src.buffer=get(b);src.loop=true;let out=src;nodes.push(src);
+  fl.forEach(([ty,f,q])=>{const x=ctx.createBiquadFilter();x.type=ty;x.frequency.value=f;x.Q.value=q||.7;out.connect(x);out=x;nodes.push(x)});
+  const g=ctx.createGain();g.gain.value=gain;out.connect(g);g.connect(bus);nodes.push(g);src.start(0,Math.random()*5);return{g,out}};
+ if(t==='alb'||t==='roz'||t==='maro')layer(t,[],1);
+ if(t==='ploaie')layer('roz',[['highpass',450],['lowpass',9000]],1.6);
+ if(t==='ventilator')layer('maro',[['lowpass',320],['peaking',120,1]],1.8);
+ if(t==='valuri'){const L=layer('maro',[],.55);lfoTo(L.g.gain,.08,.45)}
+ if(t==='greieri'){layer('greieri',[],1);layer('roz',[['lowpass',600]],.12)}
+ if(t==='tunete'){layer('roz',[['highpass',600],['lowpass',7000]],.7);storm(bus,false)}
+ if(t==='furtuna'){layer('roz',[['highpass',300],['lowpass',10000]],2);const W=layer('roz',[['bandpass',350,1.2]],1.4);lfoTo(W.out.frequency,.06,220);lfoTo(W.g.gain,.11,.6);storm(bus,true)}
+ master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(0,ctx.currentTime);master.gain.linearRampToValueAtTime(S.nvol,ctx.currentTime+2);
+ nOn=true;nUI()}
+function nStopNodes(){timers.forEach(clearTimeout);timers=[];nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}});nodes=[]}
+function nStop(){nStopNodes();nOn=false;nUI()}
+function nUI(){$('nName').textContent=NOISE.find(n=>n[0]===S.noise)[1];$('nGo').textContent=nOn?'■':'▶';$('nGo').classList.toggle('on',nOn)}
+$('nGo').onclick=()=>nOn?nStop():nStart();
+$('nPick').onclick=()=>sheet('noise');
+nUI();
+
+// ---- Oprire automată ----
+const TIMES=[0,15,30,60,90];let tIdx=0,tEnd=0,tInt;
+$('tGo').onclick=()=>{tIdx=(tIdx+1)%TIMES.length;clearInterval(tInt);
+ if(!TIMES[tIdx]){tEnd=0;$('tName').textContent='Fără oprire';return}
+ tEnd=Date.now()+TIMES[tIdx]*60000;tUI();tInt=setInterval(tUI,15000)};
+function tUI(){const left=tEnd-Date.now();if(left<=0){clearInterval(tInt);tIdx=0;$('tName').textContent='Fără oprire';fadeAll();return}
+ $('tName').textContent='Oprire în '+Math.ceil(left/60000)+' min'}
+function fadeAll(){if(nOn&&ctx){master.gain.linearRampToValueAtTime(0,ctx.currentTime+8);setTimeout(nStop,8200)}
+ if(!audio.paused){let v=audio.volume;const f=setInterval(()=>{v-=.05;if(v<=0){clearInterval(f);rStop()}else audio.volume=v},400)}}
+
+// ---- Știri ----
+let items=[],tx=0;
+const parseXml=t=>{const x=new DOMParser().parseFromString(t,'text/xml');return[...x.querySelectorAll('item,entry')].slice(0,25).map(e=>{const l=e.querySelector('link');return{t:(e.querySelector('title')?.textContent||'').trim(),l:(l?.getAttribute('href')||l?.textContent||'').trim()}})};
+// Mai multe căi de a citi fluxul; prima care merge câștigă
+const WAYS=[
+ async u=>{const j=await (await grab('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(u))).json();if(j.status!=='ok')throw 0;return j.items.map(i=>({t:(i.title||'').trim(),l:i.link||''}))},
+ async u=>parseXml(await (await grab(u)).text()),
+ async u=>parseXml((await (await grab('https://api.allorigins.win/get?url='+encodeURIComponent(u))).json()).contents||''),
+ async u=>parseXml(await (await grab('https://api.allorigins.win/raw?url='+encodeURIComponent(u))).text()),
+ async u=>parseXml(await (await grab('https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u))).text()),
+ async u=>parseXml(await (await grab('https://corsproxy.io/?url='+encodeURIComponent(u))).text())
+];
+async function grab(u){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),9000);try{const r=await fetch(u,{signal:ac.signal,cache:'no-store'});if(!r.ok)throw 0;return r}finally{clearTimeout(to)}}
+async function feed(u){for(const w of WAYS){try{const it=(await w(u)).filter(i=>i.t);if(it.length)return it}catch(e){}}throw 0}
+function showNews(list){items=list;const tr=$('track');tr.textContent='';list.forEach(i=>{const sp=document.createElement('span');sp.textContent=i.t;tr.appendChild(sp)});tx=$('tw').clientWidth}
+async function news(){const s=NEWS[S.news]||NEWS[0];$('nsrc').textContent=s[0];
+ const c=S.newsCache;if(!items.length&&c&&c.src===s[0]&&c.items?.length)showNews(c.items);
+ try{const it=await feed(s[1]);showNews(it);S.newsCache={src:s[0],items:it.slice(0,25)};save()}
+ catch(e){if(!items.length)$('track').innerHTML='<span>Știrile nu s-au putut încărca acum. Reîncerc în câteva minute.</span>';setTimeout(news,5*60000)}}
+// Banda de știri: o mișcăm din script, ca să nu depindă de animațiile browserului
+let lastT=0;const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function roll(ts){const tr=$('track'),dt=lastT?Math.min(ts-lastT,100):0;lastT=ts;
+ if(!still){tx-=dt*.09;if(-tx>tr.scrollWidth)tx=$('tw').clientWidth;tr.style.transform='translateX('+tx+'px)'}
+ requestAnimationFrame(roll)}
+requestAnimationFrame(roll);
+news();setInterval(news,20*60000);
+$('ticker').onclick=()=>sheet('news');
+
+// ---- Ferestre ----
+function sheet(k){const b=$('box');let h='';
+ if(k==='radio'){h='<h2>Radio <button data-x>Gata</button></h2>'+stations().map((s,i)=>'<button class="opt'+(i===S.station?' sel':'')+'" data-st="'+i+'">'+esc(s[0])+'</button>').join('')+'<div class="lbl">Volum radio</div><input type="range" id="vR" min="0" max="1" step=".05" value="'+S.vol+'">'}
+ if(k==='noise'){h='<h2>Sunete de fundal <button data-x>Gata</button></h2>'+NOISE.map(n=>'<button class="opt'+(n[0]===S.noise?' sel':'')+'" data-no="'+n[0]+'">'+n[1]+'<small>'+n[2]+'</small></button>').join('')+'<div class="lbl">Volum sunete</div><input type="range" id="vN" min="0" max="1" step=".05" value="'+S.nvol+'">'}
+ if(k==='news'){h='<h2>'+esc((NEWS[S.news]||NEWS[0])[0])+' <button data-x>Închide</button></h2><div class="news">'+(items.length?items.map(i=>'<a href="'+esc(i.l)+'" target="_blank" rel="noopener">'+esc(i.t)+'</a>').join(''):'<p>Nu sunt știri încărcate.</p>')+'</div>'}
+ if(k==='set'){h='<h2>Setări <button data-x>Gata</button></h2><div class="lbl">Oraș</div><div class="row"><input id="qCity" placeholder="ex. Cluj-Napoca" value="'+esc(S.city)+'"><button class="btn" id="fCity">Caută</button></div><div id="cities"></div>'+
+  '<div class="lbl">Sursa știrilor</div><div class="row"><select id="sNews">'+NEWS.map((n,i)=>'<option value="'+i+'"'+(i===S.news?' selected':'')+'>'+n[0]+'</option>').join('')+'</select></div>'+
+  '<div class="lbl">Adaugă un post de radio (adresa stream-ului)</div><div class="row"><input id="aN" placeholder="Nume"><input id="aU" placeholder="https://…"><button class="btn" id="aGo">Adaugă</button></div>'+
+  ((S.custom||[]).length?'<div class="lbl">Posturile tale</div>'+S.custom.map((s,i)=>'<button class="opt" data-del="'+i+'">'+esc(s[0])+'<small>atinge ca să ștergi</small></button>').join(''):'')+
+  '<div class="lbl">Secunde la ceas</div><div class="row"><button class="btn" id="sGo">'+(S.secs!==false?'Afișate — ascunde-le':'Ascunse — afișează-le')+'</button></div>'+
+  '<div class="lbl">Estompare noaptea (22:00–07:00)</div><div class="row"><button class="btn" id="dGo">'+(S.dim?'Pornită — oprește':'Oprită — pornește')+'</button></div>'}
+ b.innerHTML=h;$('sheet').classList.add('open');
+ b.querySelectorAll('[data-x]').forEach(x=>x.onclick=close);
+ b.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>{S.station=+x.dataset.st;save();rPlay();sheet('radio')});
+ b.querySelectorAll('[data-no]').forEach(x=>x.onclick=()=>{S.noise=x.dataset.no;save();nStart();sheet('noise')});
+ b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const i=+x.dataset.del;if(S.station===RADIO.length+i){rStop();S.station=0}S.custom.splice(i,1);save();rUI();sheet('set')});
+ const vR=$('vR');if(vR)vR.oninput=()=>{S.vol=+vR.value;audio.volume=S.vol;save()};
+ const vN=$('vN');if(vN)vN.oninput=()=>{S.nvol=+vN.value;if(master)master.gain.setTargetAtTime(S.nvol,ctx.currentTime,.1);save()};
+ const sN=$('sNews');if(sN)sN.onchange=()=>{S.news=+sN.value;save();news()};
+ const sG=$('sGo');if(sG)sG.onclick=()=>{S.secs=S.secs===false;save();tick();fit();sheet('set')};
+ const dG=$('dGo');if(dG)dG.onclick=()=>{S.dim=!S.dim;save();tick();sheet('set')};
+ const aG=$('aGo');if(aG)aG.onclick=()=>{const n=$('aN').value.trim(),u=$('aU').value.trim();if(!n||!/^https?:\/\//.test(u)){toast('Scrie un nume și o adresă care începe cu http');return}S.custom=(S.custom||[]).concat([[n,u]]);save();toast(n+' a fost adăugat');sheet('set')};
+ const fC=$('fCity');if(fC){const go=async()=>{const q=$('qCity').value.trim();if(!q)return;try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=ro&name='+encodeURIComponent(q));const j=await r.json();
+   $('cities').innerHTML=(j.results||[]).map((c,i)=>'<button class="opt" data-c="'+i+'">'+esc(c.name)+'<small>'+esc([c.admin1,c.country].filter(Boolean).join(', '))+'</small></button>').join('')||'<p>N-am găsit orașul.</p>';
+   $('cities').querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{const c=j.results[+x.dataset.c];Object.assign(S,{city:c.name,lat:c.latitude,lon:c.longitude});save();$('city').textContent=S.city;weather();air();close()})}catch(e){toast('Căutarea nu merge acum')}};
+  fC.onclick=go;$('qCity').onkeydown=e=>{if(e.key==='Enter')go()}}
+}
+function close(){$('sheet').classList.remove('open')}
+$('sheet').onclick=e=>{if(e.target.id==='sheet')close()};
+$('bSet').onclick=()=>sheet('set');$('city').onclick=()=>sheet('set');
+$('bMoon').onclick=()=>{S.dim=!S.dim;save();tick();toast(S.dim?'Ecranul se estompează între 22:00 și 07:00':'Estomparea de noapte e oprită')};
+$('city').textContent=S.city;
+
+// ---- Ecran complet + ecran mereu aprins ----
+let lock;async function wake(){try{if('wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}}catch(e){}}
+document.addEventListener('click',wake,{once:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+$('bFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}wake()};
+}
+</script>
+</body>
+</html>
